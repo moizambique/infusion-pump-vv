@@ -1,9 +1,7 @@
 #include "pump/protocol.hpp"
 
-#include <algorithm>
 #include <cctype>
 #include <cstdio>
-#include <sstream>
 #include <vector>
 
 namespace pump {
@@ -25,15 +23,22 @@ const char* result_text(Result r) {
     return "ERR INTERNAL";
 }
 
+// Split on whitespace and upper-case each token. Deliberately avoids
+// <sstream>/<iostream> so the same code links on a small microcontroller.
 std::vector<std::string> tokenize(const std::string& line) {
-    std::istringstream in(line);
     std::vector<std::string> tokens;
-    std::string tok;
-    while (in >> tok) {
-        std::transform(tok.begin(), tok.end(), tok.begin(),
-                       [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
-        tokens.push_back(tok);
+    std::string current;
+    for (char ch : line) {
+        if (std::isspace(static_cast<unsigned char>(ch))) {
+            if (!current.empty()) {
+                tokens.push_back(current);
+                current.clear();
+            }
+        } else {
+            current.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+        }
     }
+    if (!current.empty()) tokens.push_back(current);
     return tokens;
 }
 
@@ -71,11 +76,12 @@ bool parse_tenths(const std::string& text, int& tenths) {
 }
 
 std::string format_status(const Controller& c, const SimHal& hal) {
-    // Delivered volume in hundredths of a mL: acc / 360 (floor).
-    const long long hundredths = static_cast<long long>(c.delivered_acc() / 360);
+    // Delivered volume in hundredths of a mL: acc / 360 (floor). Plain int is enough
+    // (max 999900) and avoids %lld, which newlib-nano's printf does not support.
+    const int hundredths = static_cast<int>(c.delivered_acc() / 360);
     char buf[256];
     std::snprintf(buf, sizeof buf,
-                  "STATE=%s RATE=%s VTBI=%s DELIVERED=%lld.%02lld ALARM=%s WARN=%s BATT=%d MOTOR=%s",
+                  "STATE=%s RATE=%s VTBI=%s DELIVERED=%d.%02d ALARM=%s WARN=%s BATT=%d MOTOR=%s",
                   to_string(c.state()), tenths_text(c.rate_dmlh()).c_str(),
                   tenths_text(c.vtbi_dml()).c_str(), hundredths / 100, hundredths % 100,
                   to_string(c.alarm()), to_string(c.warning()), hal.battery_pct(),
@@ -108,6 +114,12 @@ std::string handle_command(Controller& c, SimHal& hal, const std::string& line) 
         if (t.size() == 2 && !parse_uint(t[1], 6, n)) return "ERR FORMAT";
         if (n < 1 || n > kMaxTickSeconds) return "ERR RANGE";
         for (int i = 0; i < n; ++i) c.tick();
+        return "OK";
+    }
+
+    if (cmd == "SIM" && t.size() == 2 && t[1] == "RESET") {
+        hal.reset();
+        c.reset();
         return "OK";
     }
 

@@ -5,6 +5,19 @@ import pytest
 
 from device import start_infusion
 
+POWER_ON = "STATE=IDLE RATE=- VTBI=- DELIVERED=0.00 ALARM=NONE WARN=NONE BATT=100 MOTOR=OFF"
+
+
+def test_sim_reset_restores_power_on_state(dev):
+    """Harness hook, not a device requirement: lets one device instance serve many tests."""
+    start_infusion(dev, rate="60.0", vtbi="100.0")
+    dev.ok("SIM PRESSURE 400")
+    dev.ok("SIM BATT 3")
+    dev.ok("TICK 5")
+    dev.ok("SIM RESET")
+    assert dev.status().raw == POWER_ON
+
+
 GARBAGE = [
     "", "   ", "FLY", "START NOW", "SET", "SET RATE", "SET RATE 1 2", "SET SPEED 5", "SET RATE ten",
     "TICK -1", "TICK 0", "TICK 999999", "TICK x", "SIM", "SIM PRESSURE", "SIM PRESSURE -1",

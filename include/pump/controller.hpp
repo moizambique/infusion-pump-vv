@@ -32,6 +32,9 @@ public:
     Result stop();
     Result ack();
 
+    // Simulation/test hook: return to the power-on state from any state.
+    void reset();
+
     // Advance the control loop by one second.
     void tick();
 

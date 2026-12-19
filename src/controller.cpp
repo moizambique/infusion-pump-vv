@@ -82,6 +82,15 @@ Result Controller::stop() {
     return Result::Ok;
 }
 
+void Controller::reset() {
+    hal_.set_motor(false);
+    state_ = State::Idle;
+    alarm_ = Alarm::None;
+    rate_ = 0;
+    vtbi_ = 0;
+    acc_ = 0;
+}
+
 Result Controller::ack() {
     if (state_ != State::Alarm) return Result::ErrNotAllowed;
     if (active_fault() != Alarm::None) return Result::ErrCauseActive;
