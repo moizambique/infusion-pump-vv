@@ -1,0 +1,20 @@
+# Renode script: boot the pump firmware on an emulated STM32F4 Discovery board and
+# expose its USART2 serial console on a local TCP port.
+#
+# Variables (override with `$name=...` before including this file):
+#   $elf   firmware image         (default: build-arm/pump_fw.elf, relative to the working directory)
+#   $port  serial console TCP port (default: 3456)
+
+$elf?=@build-arm/pump_fw.elf
+$port?=3456
+
+using sysbus
+mach create "pump"
+machine LoadPlatformDescription @platforms/boards/stm32f4_discovery-kit.repl
+
+# "false" disables telnet option negotiation so the stream is raw serial bytes.
+emulation CreateServerSocketTerminal $port "term" false
+connector Connect sysbus.usart2 term
+
+sysbus LoadELF $elf
+start
