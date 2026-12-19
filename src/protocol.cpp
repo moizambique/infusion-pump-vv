@@ -116,6 +116,12 @@ std::string handle_command(Controller& c, SimHal& hal, const std::string& line) 
         return "OK";
     }
 
+    if (cmd == "SIM" && t.size() == 2 && t[1] == "RESET") {
+        hal.reset();
+        c.reset();
+        return "OK";
+    }
+
     if (cmd == "SIM" && t.size() == 3) {
         int v = 0;
         if (!parse_uint(t[2], 5, v)) return "ERR FORMAT";
