@@ -20,7 +20,9 @@ a black-box system test suite, an auto-generated traceability matrix, and CI.
 | Black-box system verification in Python (pytest) | `verification/` |
 | Requirement-to-test traceability, enforced | `tools/traceability.py` |
 | Test-suite quality via mutation spot-checks | `tools/mutation_check.py` |
-| CI with sanitizers and static analysis | `.github/workflows/ci.yml` |
+| Bare-metal Cortex-M4 port (start-up code, linker script, polled UART) | `firmware/`, `cmake/arm-none-eabi.cmake` |
+| Same tests run against emulated STM32F4 hardware (Renode) | `renode/pump.resc`, `verification/conftest.py` |
+| CI with sanitizers, static analysis and emulated hardware | `.github/workflows/ci.yml` |
 
 ## Architecture
 
@@ -38,6 +40,28 @@ a black-box system test suite, an auto-generated traceability matrix, and CI.
 The controller only talks to `IHal`. On real hardware you would implement `IHal` over ADC,
 GPIO and a motor driver; here `SimHal` lets tests inject occlusions, air bubbles and low
 batteries on demand.
+
+## Running on emulated hardware (Renode)
+
+The controller and protocol code also builds for a bare-metal ARM Cortex-M4 (STM32F4). The image
+links to about 9 KB of code. [Renode](https://renode.io) emulates an STM32F4 Discovery board, bridges its
+USART2 to a TCP socket, and the **same pytest suite** drives the firmware as if over a serial cable.
+No board is needed.
+
+```
+ pytest --TCP--> Renode (emulated STM32F4, USART2 socket terminal) --> pump_fw.elf (Cortex-M4 machine code)
+```
+
+```bash
+# needs arm-none-eabi-g++ and Renode on PATH (or set RENODE=<path to renode>)
+cmake -S . -B build-arm -G Ninja -DCMAKE_BUILD_TYPE=MinSizeRel -DCMAKE_TOOLCHAIN_FILE=cmake/arm-none-eabi.cmake
+cmake --build build-arm
+PUMP_TARGET=renode python -m pytest        # boots the firmware once, SIM RESET between tests
+```
+
+Running on the emulated target found a bug the desktop tests could not: newlib-nano's `printf` has no
+`%lld`, so the delivered volume printed as garbage on the chip. It is fixed, and the system tests now guard it
+on both targets.
 
 ## Safety design choices
 
@@ -92,14 +116,14 @@ Errors return `ERR <REASON>` and never change device state.
 
 ## Results
 
-- 12 C++ unit tests and 103 system test cases, all passing
+- 13 C++ unit tests and 104 system test cases, all passing on the desktop build and on emulated hardware
 - 15 of 15 requirements verified (see the generated matrix in CI)
 - 10 of 10 injected bugs detected by the mutation spot-check
+- The full suite also passes against the firmware running as ARM machine code in Renode
 - Built with `-Wall -Wextra -Wpedantic -Werror`; CI also runs AddressSanitizer, UBSan and cppcheck
 
 ## Roadmap
 
 - Drug library with hard and soft dose limits (addresses residual risk on H-07)
 - Sensor self-test and redundant sensing
-- Run the same firmware core on an emulated STM32 with Renode, still with no hardware
 - Event log with timestamps and a replay tool
