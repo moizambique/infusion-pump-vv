@@ -76,11 +76,12 @@ bool parse_tenths(const std::string& text, int& tenths) {
 }
 
 std::string format_status(const Controller& c, const SimHal& hal) {
-    // Delivered volume in hundredths of a mL: acc / 360 (floor).
-    const long long hundredths = static_cast<long long>(c.delivered_acc() / 360);
+    // Delivered volume in hundredths of a mL: acc / 360 (floor). Plain int is enough
+    // (max 999900) and avoids %lld, which newlib-nano's printf does not support.
+    const int hundredths = static_cast<int>(c.delivered_acc() / 360);
     char buf[256];
     std::snprintf(buf, sizeof buf,
-                  "STATE=%s RATE=%s VTBI=%s DELIVERED=%lld.%02lld ALARM=%s WARN=%s BATT=%d MOTOR=%s",
+                  "STATE=%s RATE=%s VTBI=%s DELIVERED=%d.%02d ALARM=%s WARN=%s BATT=%d MOTOR=%s",
                   to_string(c.state()), tenths_text(c.rate_dmlh()).c_str(),
                   tenths_text(c.vtbi_dml()).c_str(), hundredths / 100, hundredths % 100,
                   to_string(c.alarm()), to_string(c.warning()), hal.battery_pct(),
