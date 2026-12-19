@@ -29,6 +29,9 @@
 5. **Static analysis and sanitizers** in CI (cppcheck, AddressSanitizer, UBSan).
 6. **Mutation spot-checks:** deliberately break the firmware and confirm the suite fails
    (documented in the README).
+7. **Target-representative testing:** the same system suite runs against the firmware compiled for
+   Cortex-M4 and executed in the Renode emulator, so target-specific defects (library limits, start-up,
+   memory layout) are caught without hardware.
 
 ## 4. Configuration management
 - Source in Git, changes via pull request, CI must pass before merge.
@@ -39,5 +42,6 @@
   by a pull request that adds a regression test.
 
 ## 6. Tools and SOUP
-- **Tools:** GCC/Clang, CMake, Ninja, Python 3, pytest, cppcheck, GitHub Actions.
-- **SOUP (third-party code in the product):** none. The firmware uses only the C++ standard library.
+- **Tools:** GCC/Clang, arm-none-eabi-gcc, CMake, Ninja, Python 3, pytest, Renode, cppcheck, GitHub Actions.
+- **SOUP (third-party code in the product):** newlib-nano and libstdc++ (toolchain runtime libraries) on the
+  Cortex-M target; the desktop build uses only the C++ standard library.
