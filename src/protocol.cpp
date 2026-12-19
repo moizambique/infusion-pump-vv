@@ -1,9 +1,7 @@
 #include "pump/protocol.hpp"
 
-#include <algorithm>
 #include <cctype>
 #include <cstdio>
-#include <sstream>
 #include <vector>
 
 namespace pump {
@@ -25,15 +23,22 @@ const char* result_text(Result r) {
     return "ERR INTERNAL";
 }
 
+// Split on whitespace and upper-case each token. Deliberately avoids
+// <sstream>/<iostream> so the same code links on a small microcontroller.
 std::vector<std::string> tokenize(const std::string& line) {
-    std::istringstream in(line);
     std::vector<std::string> tokens;
-    std::string tok;
-    while (in >> tok) {
-        std::transform(tok.begin(), tok.end(), tok.begin(),
-                       [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
-        tokens.push_back(tok);
+    std::string current;
+    for (char ch : line) {
+        if (std::isspace(static_cast<unsigned char>(ch))) {
+            if (!current.empty()) {
+                tokens.push_back(current);
+                current.clear();
+            }
+        } else {
+            current.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+        }
     }
+    if (!current.empty()) tokens.push_back(current);
     return tokens;
 }
 
