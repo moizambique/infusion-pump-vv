@@ -30,7 +30,7 @@ Result Controller::set_rate(int rate_dmlh) {
     }
     if (rate_dmlh < kMinRateDmlh || rate_dmlh > kMaxRateDmlh) return Result::ErrRange;
     rate_ = rate_dmlh;
-    if (state_ == State::Idle && rate_ > 0 && vtbi_ > 0) state_ = State::Ready;
+    if (state_ == State::Idle && vtbi_ > 0) state_ = State::Ready;
     return Result::Ok;
 }
 
@@ -44,7 +44,7 @@ Result Controller::set_vtbi(int vtbi_dml) {
         return Result::ErrVtbiBelowDelivered;
     }
     vtbi_ = vtbi_dml;
-    if (state_ == State::Idle && rate_ > 0 && vtbi_ > 0) state_ = State::Ready;
+    if (state_ == State::Idle && rate_ > 0) state_ = State::Ready;
     return Result::Ok;
 }
 

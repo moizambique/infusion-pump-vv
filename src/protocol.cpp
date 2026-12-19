@@ -1,5 +1,6 @@
 #include "pump/protocol.hpp"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <sstream>
@@ -29,7 +30,8 @@ std::vector<std::string> tokenize(const std::string& line) {
     std::vector<std::string> tokens;
     std::string tok;
     while (in >> tok) {
-        for (char& ch : tok) ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+        std::transform(tok.begin(), tok.end(), tok.begin(),
+                       [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
         tokens.push_back(tok);
     }
     return tokens;
