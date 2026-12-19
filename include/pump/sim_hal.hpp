@@ -15,6 +15,7 @@ public:
     void set_pressure(int mmhg) { pressure_ = mmhg; }
     void set_air(bool present) { air_ = present; }
     void set_battery(int pct) { battery_ = pct; }
+    void reset() { *this = SimHal(); }
 
 private:
     int pressure_ = 0;

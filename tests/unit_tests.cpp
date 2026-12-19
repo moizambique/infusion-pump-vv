@@ -190,6 +190,20 @@ TEST(vtbi_cannot_be_set_at_or_below_delivered) {
     CHECK(c.set_vtbi(6) == Result::Ok);
 }
 
+TEST(sim_reset_restores_power_on_state) {
+    SimHal hal;
+    Controller c(hal);
+    handle_command(c, hal, "SET RATE 60.0");
+    handle_command(c, hal, "SET VTBI 10.0");
+    handle_command(c, hal, "START");
+    handle_command(c, hal, "SIM PRESSURE 400");
+    handle_command(c, hal, "SIM BATT 3");
+    handle_command(c, hal, "TICK 5");
+    CHECK(handle_command(c, hal, "SIM RESET") == "OK");
+    CHECK(format_status(c, hal) ==
+          "STATE=IDLE RATE=- VTBI=- DELIVERED=0.00 ALARM=NONE WARN=NONE BATT=100 MOTOR=OFF");
+}
+
 TEST(protocol_rejects_garbage_without_state_change) {
     SimHal hal;
     Controller c(hal);
