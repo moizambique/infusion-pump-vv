@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Generate the requirements traceability matrix and fail on gaps.
 
-Inputs:  docs/requirements.json, build/verification_results.json (from pytest)
-Output:  build/traceability.md (also printed to stdout)
+Inputs:  docs/requirements.json, a pytest results file (default build/verification_results.json)
+Output:  a markdown report (default build/traceability.md, also printed to stdout)
+
+Use --results/--out/--title to report on another run, e.g. the Renode-emulated firmware.
 Checks (exit code 1 on any failure):
   * every requirement is covered by at least one test
   * every test linked to a requirement passed
@@ -11,6 +13,7 @@ Checks (exit code 1 on any failure):
 """
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import sys
@@ -21,10 +24,16 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--results", default="build/verification_results.json")
+    parser.add_argument("--out", default="build/traceability.md")
+    parser.add_argument("--title", default="Requirements traceability matrix")
+    args = parser.parse_args()
+
     requirements = json.loads((ROOT / "docs" / "requirements.json").read_text(encoding="utf-8"))
-    results_path = ROOT / "build" / "verification_results.json"
+    results_path = ROOT / args.results
     if not results_path.exists():
-        print("verification_results.json missing: run pytest first", file=sys.stderr)
+        print(f"{args.results} missing: run pytest first", file=sys.stderr)
         return 1
     results = json.loads(results_path.read_text(encoding="utf-8"))
 
@@ -43,7 +52,7 @@ def main() -> int:
         errors.append(f"docs/RISK.md references unknown requirement {req_id}")
 
     lines = [
-        "# Requirements traceability matrix",
+        f"# {args.title}",
         "",
         "| Requirement | Title | Hazards | Tests | Passed | Status |",
         "| --- | --- | --- | ---: | ---: | --- |",
@@ -70,8 +79,9 @@ def main() -> int:
         lines += ["", "## Problems", ""] + [f"- {e}" for e in errors]
 
     report = "\n".join(lines) + "\n"
-    (ROOT / "build").mkdir(exist_ok=True)
-    (ROOT / "build" / "traceability.md").write_text(report, encoding="utf-8")
+    out_path = ROOT / args.out
+    out_path.parent.mkdir(exist_ok=True)
+    out_path.write_text(report, encoding="utf-8")
     print(report)
     return 1 if errors else 0
 
