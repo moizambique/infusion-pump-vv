@@ -43,6 +43,41 @@ jobs:
       - run: ctest --test-dir build --output-on-failure
       - run: python -m pytest -q
 
+  emulated-hardware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - name: Install ARM toolchain
+        run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib ninja-build
+      - name: Build Cortex-M firmware
+        run: |
+          cmake -S . -B build-arm -G Ninja -DCMAKE_BUILD_TYPE=MinSizeRel -DCMAKE_TOOLCHAIN_FILE=cmake/arm-none-eabi.cmake
+          cmake --build build-arm
+      - name: Install Renode
+        run: |
+          curl -fsSL -o renode.tar.gz https://github.com/renode/renode/releases/download/v1.16.0/renode-1.16.0.linux-portable-dotnet.tar.gz
+          mkdir renode-portable
+          tar xzf renode.tar.gz --strip-components=1 -C renode-portable
+          echo "RENODE=$PWD/renode-portable/renode" >> "$GITHUB_ENV"
+      - name: System tests on the emulated STM32F4
+        run: PUMP_TARGET=renode python -m pytest -v
+      - name: Traceability matrix (emulated firmware)
+        run: |
+          python tools/traceability.py --results build/verification_results_renode.json \
+            --out build/traceability_renode.md --title "Traceability matrix: Cortex-M firmware in Renode" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulated-hardware-report
+          path: |
+            build/traceability_renode.md
+            build/verification_results_renode.json
+            build-arm/pump_fw.map
+
   static-analysis:
     runs-on: ubuntu-latest
     steps:
